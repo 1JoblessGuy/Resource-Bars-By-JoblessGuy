@@ -1,13 +1,16 @@
 {
   "name": "Resource Bars Manager",
   "version": "1.0.0",
-  "manifest_version": 1,
-  "author": "Seu Nome",
-  "description": "Adiciona barras customizáveis de vida, mana e outros recursos aos tokens.",
+  "manifest_version": 3,
   "icon": "https://cdn-icons-png.flaticon.com/512/2942/2942627.png",
+  "description": "Adiciona barras customizáveis de vida, mana e outros recursos aos tokens com botões de + e -.",
+  "author": "JoblessGuy",
+  "homepage_url": "https://1joblessguy.github.io/Resource-Bars-By-JoblessGuy",
   "action": {
-    "id": "resource-bars-manager",
     "title": "Barras de Recursos",
-    "url": "/index.html"
+    "icon": "https://cdn-icons-png.flaticon.com/512/2942/2942627.png",
+    "url": "index.html",
+    "height": 600,
+    "width": 400
   }
 }
