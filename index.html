@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resource Bars Manager</title>
+    <script src="https://unpkg.com/@owlbear-rodeo/sdk/build/bundle.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #2c2f33;
+            color: #ffffff;
+            padding: 15px;
+            min-height: 100vh;
+        }
+
+        h1 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #7289da;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .no-token {
+            text-align: center;
+            padding: 40px 20px;
+            background: #23272a;
+            border-radius: 8px;
+            color: #99aab5;
+        }
+
+        .bar-list {
+            margin-bottom: 20px;
+        }
+
+        .bar-item {
+            background: #23272a;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid #36393f;
+        }
+
+        .bar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .bar-name {
+            font-weight: bold;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-indicator {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+        }
+
+        .bar-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .bar-controls button {
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 4px;
+            background: #7289da;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .bar-controls button:hover {
+            background: #5b6eae;
+        }
+
+        .bar-value {
+            flex: 1;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .bar-visual {
+            height: 20px;
+            background: #1a1c1f;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .bar-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+        }
+
+        .bar-actions button {
+            flex: 1;
+            padding: 6px;
+            border: none;
+            border-radius: 4px;
+            background: #4f545c;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .bar-actions button:hover {
+            background: #5d6269;
+        }
+
+        .bar-actions button.delete {
+            background: #f04747;
+        }
+
+        .bar-actions button.delete:hover {
+            background: #d83c3c;
+        }
+
+        .add-bar-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: #43b581;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .add-bar-btn:hover {
+            background: #3ca374;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #2c2f33;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 350px;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #99aab5;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #36393f;
+            border-radius: 4px;
+            background: #23272a;
+            color: white;
+            font-size: 14px;
+        }
+
+        .form-group input[type="color"] {
+            height: 40px;
+            cursor: pointer;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .modal-actions button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-cancel {
+            background: #4f545c;
+            color: white;
+        }
+
+        .btn-save {
+            background: #43b581;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Gerenciador de Barras</h1>
+        
+        <div id="noToken" class="no-token">
+            <p>Selecione um token no mapa para gerenciar suas barras de recursos.</p>
+        </div>
+
+        <div id="tokenContent" style="display: none;">
+            <div id="barList" class="bar-list"></div>
+            <button class="add-bar-btn" onclick="openModal()">+ Adicionar Nova Barra</button>
+        </div>
+    </div>
+
+    <!-- Modal para adicionar/editar barra -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle">Adicionar Nova Barra</h2>
+            <div class="form-group">
+                <label>Nome da Barra</label>
+                <input type="text" id="barName" placeholder="Ex: Vida, Mana, Stamina">
+            </div>
+            <div class="form-group">
+                <label>Cor</label>
+                <input type="color" id="barColor" value="#ff0000">
+            </div>
+            <div class="form-group">
+                <label>Valor Máximo</label>
+                <input type="number" id="barMax" value="100" min="1">
+            </div>
+            <div class="form-group">
+                <label>Valor Atual</label>
+                <input type="number" id="barCurrent" value="100" min="0">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+                <button class="btn-save" onclick="saveBar()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedToken = null;
+        let editingBarIndex = -1;
+        let tokenBars = {}; // { tokenId: [bar1, bar2, ...] }
+
+        // Inicializa o SDK
+        OBR.onReady(() => {
+            console.log('Extensão Resource Bars pronta!');
+            
+            // Monitora mudanças na seleção
+            OBR.scene.items.onChange(() => {
+                updateSelectedToken();
+            });
+
+            // Carrega as barras salvas
+            loadBars();
+            updateSelectedToken();
+        });
+
+        function updateSelectedToken() {
+            OBR.scene.items.getSelection().then(selection => {
+                if (selection.length === 1) {
+                    const item = selection[0];
+                    if (item.type === 'IMAGE' || item.type === 'TEXT') {
+                        selectedToken = item;
+                        document.getElementById('noToken').style.display = 'none';
+                        document.getElementById('tokenContent').style.display = 'block';
+                        renderBars();
+                    } else {
+                        showNoToken();
+                    }
+                } else {
+                    showNoToken();
+                }
+            });
+        }
+
+        function showNoToken() {
+            selectedToken = null;
+            document.getElementById('noToken').style.display = 'block';
+            document.getElementById('tokenContent').style.display = 'none';
+        }
+
+        function renderBars() {
+            const barList = document.getElementById('barList');
+            const bars = tokenBars[selectedToken.id] || [];
+            
+            if (bars.length === 0) {
+                barList.innerHTML = '<p style="text-align: center; color: #99aab5; padding: 20px;">Nenhuma barra adicionada ainda.</p>';
+                return;
+            }
+
+            barList.innerHTML = bars.map((bar, index) => `
+                <div class="bar-item">
+                    <div class="bar-header">
+                        <div class="bar-name">
+                            <div class="color-indicator" style="background-color: ${bar.color}"></div>
+                            ${bar.name}
+                        </div>
+                    </div>
+                    <div class="bar-controls">
+                        <button onclick="changeValue(${index}, -1)">-</button>
+                        <div class="bar-value">${bar.current} / ${bar.max}</div>
+                        <button onclick="changeValue(${index}, 1)">+</button>
+                    </div>
+                    <div class="bar-visual">
+                        <div class="bar-fill" style="width: ${(bar.current / bar.max) * 100}%; background-color: ${bar.color}"></div>
+                    </div>
+                    <div class="bar-actions">
+                        <button onclick="editBar(${index})">Editar</button>
+                        <button class="delete" onclick="deleteBar(${index})">Excluir</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function changeValue(index, delta) {
+            const bars = tokenBars[selectedToken.id];
+            const bar = bars[index];
+            
+            bar.current = Math.max(0, Math.min(bar.max, bar.current + delta));
+            
+            saveBars();
+            renderBars();
+        }
+
+        function openModal() {
+            editingBarIndex = -1;
+            document.getElementById('modalTitle').textContent = 'Adicionar Nova Barra';
+            document.getElementById('barName').value = '';
+            document.getElementById('barColor').value = '#ff0000';
+            document.getElementById('barMax').value = '100';
+            document.getElementById('barCurrent').value = '100';
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function editBar(index) {
+            editingBarIndex = index;
+            const bar = tokenBars[selectedToken.id][index];
+            
+            document.getElementById('modalTitle').textContent = 'Editar Barra';
+            document.getElementById('barName').value = bar.name;
+            document.getElementById('barColor').value = bar.color;
+            document.getElementById('barMax').value = bar.max;
+            document.getElementById('barCurrent').value = bar.current;
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        function saveBar() {
+            const name = document.getElementById('barName').value.trim();
+            const color = document.getElementById('barColor').value;
+            const max = parseInt(document.getElementById('barMax').value);
+            const current = parseInt(document.getElementById('barCurrent').value);
+
+            if (!name) {
+                OBR.notification.show('Por favor, insira um nome para a barra.', 'WARNING');
+                return;
+            }
+
+            if (!tokenBars[selectedToken.id]) {
+                tokenBars[selectedToken.id] = [];
+            }
+
+            const bar = { name, color, max, current };
+
+            if (editingBarIndex === -1) {
+                tokenBars[selectedToken.id].push(bar);
+            } else {
+                tokenBars[selectedToken.id][editingBarIndex] = bar;
+            }
+
+            saveBars();
+            renderBars();
+            closeModal();
+            OBR.notification.show('Barra salva com sucesso!', 'SUCCESS');
+        }
+
+        function deleteBar(index) {
+            if (confirm('Tem certeza que deseja excluir esta barra?')) {
+                tokenBars[selectedToken.id].splice(index, 1);
+                saveBars();
+                renderBars();
+                OBR.notification.show('Barra excluída.', 'INFO');
+            }
+        }
+
+        function saveBars() {
+            OBR.state.setState({ tokenBars }).then(() => {
+                console.log('Barras salvas no estado');
+            });
+        }
+
+        function loadBars() {
+            OBR.state.getState().then(state => {
+                if (state && state.tokenBars) {
+                    tokenBars = state.tokenBars;
+                    console.log('Barras carregadas:', tokenBars);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
