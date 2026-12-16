@@ -4,42 +4,39 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Resource Bars Manager</title>
-<script src="https://unpkg.com/@owlbear-rodeo/sdk/build/bundle.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family:'Segoe UI',sans-serif; background:#2c2f33; color:#fff; padding:12px; }
-  h1 { font-size:16px; margin-bottom:10px; color:#7289da; }
-  .hint { background:#23272a; border-radius:8px; padding:16px; color:#99aab5; font-size:13px; text-align:center; }
+  body { font-family:'Segoe UI',sans-serif; background:#2c2f33; color:#fff; padding:12px; font-size:13px; }
+  h1 { font-size:15px; margin-bottom:10px; color:#7289da; }
+  .hint { background:#23272a; border-radius:8px; padding:14px; color:#99aab5; text-align:center; line-height:1.5; }
+  .hint b { color:#fff; }
   .token-block { background:#23272a; border:1px solid #36393f; border-radius:8px; padding:10px; margin-bottom:10px; }
-  .token-name { font-weight:bold; font-size:13px; margin-bottom:8px; color:#fff; }
-  .bar-row { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
-  .bar-label { width:54px; font-size:12px; display:flex; align-items:center; gap:5px; }
-  .dot { width:12px; height:12px; border-radius:50%; border:1px solid #fff; flex-shrink:0; }
-  .bar-row button { width:26px; height:26px; border:none; border-radius:4px; background:#7289da; color:#fff; font-size:16px; cursor:pointer; }
+  .token-name { font-weight:bold; font-size:13px; margin-bottom:8px; }
+  .bar-row { display:flex; align-items:center; gap:5px; margin-bottom:6px; }
+  .bar-label { width:55px; font-size:12px; display:flex; align-items:center; gap:4px; }
+  .dot { width:10px; height:10px; border-radius:50%; border:1px solid #fff; flex-shrink:0; }
+  .bar-row button { width:24px; height:24px; border:none; border-radius:4px; background:#7289da; color:#fff; font-size:14px; cursor:pointer; }
   .bar-row button:hover { background:#5b6eae; }
   .bar-row button.minus { background:#f04747; }
   .bar-row button.minus:hover { background:#d83c3c; }
-  .bar-val { flex:1; text-align:center; font-size:13px; font-weight:bold; }
-  .bar-track { flex:2; height:10px; background:#1a1c1f; border-radius:5px; overflow:hidden; }
-  .bar-fill { height:100%; transition:width .25s; }
-  .empty { color:#99aab5; font-size:12px; text-align:center; padding:10px; }
+  .bar-val { flex:1; text-align:center; font-size:12px; font-weight:bold; }
+  .bar-track { flex:2; height:8px; background:#1a1c1f; border-radius:4px; overflow:hidden; }
+  .bar-fill { height:100%; transition:width .2s; }
 </style>
 </head>
 <body>
   <h1>🎯 Barras de Recursos</h1>
   <div id="content">
-    <div class="hint">
-      Clique com o <b>botão direito</b> em um token no mapa e escolha<br>
-      <b>“Adicionar Barras”</b> para criar vida/mana nele.<br><br>
-      Depois use os botões <b>+ / −</b> abaixo para ajustar.
-    </div>
+    <div class="hint">Carregando...</div>
   </div>
 
-<script>
+<script type="module">
+import OBR from "https://esm.sh/@owlbear-rodeo/sdk@2.1.0";
+
 const ID = "com.joblessguy.resource-bars";
 let itemsCache = [];
 
-// ---------- Shader que desenha as barras no token ----------
+// ---------- Shader que desenha as barras ----------
 const SKSL = `
 uniform vec2 size;
 uniform float f0; uniform vec3 c0;
@@ -90,7 +87,7 @@ function buildUniforms(bars) {
   return u;
 }
 
-// ---------- Menu de contexto (botão direito no token) ----------
+// ---------- Menu de contexto ----------
 function setupContextMenu() {
   OBR.contextMenu.create({
     id: `${ID}/menu`,
@@ -113,7 +110,7 @@ function setupContextMenu() {
       }
     ],
     onClick(context) {
-      const hasBars = context.items.every(i => i.metadata[`${ID}/bars`] !== undefined);
+      const hasBars = context.items.every(i => i.metadata && i.metadata[`${ID}/bars`] !== undefined);
       if (!hasBars) {
         const defaultBars = [
           { name:"Vida",  color:"#e74c3c", max:100, current:100 },
@@ -124,7 +121,6 @@ function setupContextMenu() {
             item.metadata[`${ID}/bars`] = defaultBars.map(b => ({...b}));
           }
         }).then(() => {
-          // cria o effect visual para cada item
           context.items.forEach(item => createEffectForItem(item.id, defaultBars));
         });
       } else {
@@ -133,7 +129,6 @@ function setupContextMenu() {
             delete item.metadata[`${ID}/bars`];
           }
         }).then(() => {
-          // remove o effect
           const ids = context.items.map(i => i.id);
           OBR.scene.items.getItems().then(all => {
             const toDelete = all.filter(it => it.metadata && it.metadata[`${ID}/effectOf`] && ids.includes(it.metadata[`${ID}/effectOf`])).map(it => it.id);
@@ -159,7 +154,6 @@ async function createEffectForItem(tokenId, bars) {
   await OBR.scene.items.addItems([effect]);
 }
 
-// ---------- Atualiza os uniforms do effect quando valor muda ----------
 async function refreshEffect(tokenId, bars) {
   const all = await OBR.scene.items.getItems();
   const effect = all.find(it => it.metadata && it.metadata[`${ID}/effectOf`] === tokenId);
@@ -171,12 +165,12 @@ async function refreshEffect(tokenId, bars) {
   });
 }
 
-// ---------- UI do popover ----------
+// ---------- UI ----------
 function render() {
   const tokens = itemsCache.filter(i => i.type === "IMAGE" && i.metadata && i.metadata[`${ID}/bars`]);
   const el = document.getElementById("content");
   if (!tokens.length) {
-    el.innerHTML = `<div class="hint">Clique com o <b>botão direito</b> em um token no mapa e escolha <b>“Adicionar Barras”</b>.</div>`;
+    el.innerHTML = `<div class="hint">Clique com o <b>botão direito</b> em um token no mapa e escolha<br><b>“Adicionar Barras”</b> para criar vida/mana nele.<br><br>Depois use os botões <b>+ / −</b> abaixo para ajustar.</div>`;
     return;
   }
   el.innerHTML = tokens.map(t => {
@@ -185,28 +179,34 @@ function render() {
       const pct = Math.max(0, Math.min(100, (b.current / b.max) * 100));
       return `<div class="bar-row">
         <div class="bar-label"><span class="dot" style="background:${b.color}"></span>${b.name}</div>
-        <button class="minus" onclick="change('${t.id}',${idx},-1)">−</button>
+        <button class="minus" data-id="${t.id}" data-idx="${idx}" data-d="-1">−</button>
         <div class="bar-val">${b.current}/${b.max}</div>
-        <button onclick="change('${t.id}',${idx},1)">+</button>
+        <button data-id="${t.id}" data-idx="${idx}" data-d="1">+</button>
         <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${b.color}"></div></div>
       </div>`;
     }).join("");
     return `<div class="token-block"><div class="token-name">📍 ${t.name || "Token"}</div>${rows}</div>`;
   }).join("");
-}
 
-window.change = function(tokenId, idx, delta) {
-  OBR.scene.items.updateItems([tokenId], (items) => {
-    for (const item of items) {
-      const bars = item.metadata[`${ID}/bars`];
-      const b = bars[idx];
-      b.current = Math.max(0, Math.min(b.max, b.current + delta));
-    }
-  }).then(() => {
-    const t = itemsCache.find(i => i.id === tokenId);
-    if (t) refreshEffect(tokenId, t.metadata[`${ID}/bars`]);
+  // anexa listeners
+  el.querySelectorAll("button[data-id]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tokenId = btn.dataset.id;
+      const idx = parseInt(btn.dataset.idx);
+      const delta = parseInt(btn.dataset.d);
+      OBR.scene.items.updateItems([tokenId], (items) => {
+        for (const item of items) {
+          const bars = item.metadata[`${ID}/bars`];
+          const b = bars[idx];
+          b.current = Math.max(0, Math.min(b.max, b.current + delta));
+        }
+      }).then(() => {
+        const t = itemsCache.find(i => i.id === tokenId);
+        if (t) refreshEffect(tokenId, t.metadata[`${ID}/bars`]);
+      });
+    });
   });
-};
+}
 
 OBR.onReady(() => {
   setupContextMenu();
