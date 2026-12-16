@@ -9,7 +9,7 @@
   "action": {
     "title": "Barras de Recursos",
     "icon": "https://cdn-icons-png.flaticon.com/512/2942/2942627.png",
-    "url": "index.html",
+    "popover": "index.html",
     "height": 600,
     "width": 400
   }
