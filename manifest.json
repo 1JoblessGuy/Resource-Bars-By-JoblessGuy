@@ -1,6 +1,6 @@
 {
   "name": "Resource Bars Manager",
-  "version": "2.1.0",
+  "version": "2.1.2",
   "manifest_version": 3,
   "icon": "https://cdn-icons-png.flaticon.com/512/2942/2942627.png",
   "description": "Adiciona barras customizáveis de vida, mana e outros recursos aos tokens com botões de + e -.",
